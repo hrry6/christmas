@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#12050d" />
-  <title>Christmas from Hesa</title>
+  <title id="title"></title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -568,7 +568,7 @@
   <audio id="bg-music" src="/xmas.mp3" preload="auto" autoplay loop playsinline aria-hidden="true"></audio>
 
   <header class="top-bar">
-    <div class="chip" id="brand-chip">Hesa</div>
+    <div class="chip" id="brand-chip"></div>
   </header>
 
   <!-- OPENING SCREEN -->
@@ -661,7 +661,7 @@
           <div class="letter-to" id="letter-to">Untuk Sahabat</div>
           <h3>Selamat Natal dan Tahun Baru!</h3>
           <p id="letter-typewriter"></p>
-          <div class="sig">— Hesa</div>
+          <div class="sig" id="by-sender"></div>
           <canvas id="letter-scratch"></canvas>
         </div>
         <button class="btn-main" id="next-4" type="button" disabled>Lanjut</button>
@@ -735,6 +735,15 @@
     const NOTE_FREQ = { do: 523.25, re: 587.33, mi: 659.25, sol: 783.99, la: 880.0 };
     const ORN_TYPES = ["star","bow","bell","gift","gold","rose","bulb","mint","snow","heart"];
     let cur = 0;
+    
+    //
+    function formatName(raw) {
+      if (!raw) return "";
+      return raw
+        .replace(/[-_+]+/g, " ")
+        .trim()
+        .replace(/\b\w+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+    }
 
     function resolveRecipient() {
       const p = new URLSearchParams(window.location.search);
@@ -744,18 +753,27 @@
         const last = segs[segs.length - 1] || "";
         if (last && !last.includes(".")) raw = decodeURIComponent(last);
       }
-      if (!raw) return "";
-      return raw.replace(/[-_+]+/g, " ").trim().replace(/\b\w+/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+      return formatName(raw);
     }
+
+    function resolveSender() {
+      const p = new URLSearchParams(window.location.search);
+      const raw = p.get("from") || p.get("dari") || "";
+      return formatName(raw);
+    }
+    //
     const RECIPIENT = resolveRecipient();
-    document.getElementById("brand-chip").textContent = RECIPIENT ? `Dari Hesa Untuk ${RECIPIENT}` : "Dari Hesa";
+    const SENDER = resolveSender();
+    document.getElementById("brand-chip").textContent = RECIPIENT && SENDER ? `Dari ${SENDER} Untuk ${RECIPIENT}` : "Selamat Natal";
     document.getElementById("letter-to").textContent = RECIPIENT ? `Untuk ${RECIPIENT}` : "Untuk Sahabat";
+    document.getElementById("by-sender").textContent = `-${SENDER}`
+    document.getElementById("title").textContent = `Christmas from ${SENDER}`
     if (RECIPIENT) {
       document.getElementById("opening-kicker").textContent = `Khusus untuk ${RECIPIENT}`;
       const openingNarrative = document.getElementById("opening-narrative");
       if (openingNarrative) {
         openingNarrative.textContent =
-          `Di antara sibuknya penghujung tahun, Hesa menyiapkan ruang kecil yang tenang khusus untuk ${RECIPIENT}—berisi permainan ringan, pesan hangat, dan satu pohon Natal yang bisa kamu hias sesukamu.`;
+          `Di antara sibuknya penghujung tahun, ${SENDER} menyiapkan ruang kecil yang tenang khusus untuk ${RECIPIENT}—berisi permainan ringan, pesan hangat, dan satu pohon Natal yang bisa kamu hias sesukamu.`;
       }
     }
 
@@ -2694,7 +2712,7 @@
       lines.forEach((ln, i) => ctx.fillText(ln, W / 2, noteY + 106 * s + i * 48 * s));
 
       ctx.fillStyle = "#ffb693"; ctx.font = `800 ${25 * s}px 'Plus Jakarta Sans', sans-serif`;
-      ctx.fillText("—Hesa", W / 2, noteY + noteH - 42 * s);
+      ctx.fillText("—" + SENDER, W / 2, noteY + noteH - 42 * s);
       ctx.textBaseline = "alphabetic";
     }
 
@@ -2722,7 +2740,7 @@
       const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1920;
       drawStoryCanvas(cv.getContext("2d"), 1080, 1920, placedOrnaments);
       const link = document.createElement("a");
-      link.download = `Natal-2026-2027-${RECIPIENT ? RECIPIENT.replace(/\s+/g, "-") : "Hesa"}.png`;
+      link.download = `Natal-2026-2027-${RECIPIENT ? RECIPIENT.replace(/\s+/g, "-") : SENDER}.png`;
       link.href = cv.toDataURL("image/png"); link.click();
       toast("Kartu berhasil diunduh");
     });
